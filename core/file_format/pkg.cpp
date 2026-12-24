@@ -268,9 +268,11 @@ bool PKG::Extract(const std::filesystem::path &filepath,
       return false;
     }
 
+    // Encrypted entries are padded to a whole AES block in the PKG: read the
+    // padding too, or the last block cannot be decrypted.
     std::vector<u8> data;
     data.resize(Common::AlignUp(static_cast<u32>(entry.size), 16));
-    file.ReadRaw<u8>(data.data(), entry.size);
+    file.ReadRaw<u8>(data.data(), data.size());
     out.WriteRaw<u8>(data.data(), entry.size);
     out.Close();
 
@@ -352,6 +354,13 @@ bool PKG::Extract(const std::filesystem::path &filepath,
 
     // Retrieve PFSC from decrypted pfs_image.
     pfsc_offset = GetPFSCOffset(pfsc.data(), pfsc.size());
+    if (pfsc_offset >= pfsc.size()) {
+      failreason = "PFSC header not found in PFS image";
+      LOG_ERROR(Common, "{}", failreason);
+      return false;
+    }
+    // The header fields and the sector map are relative to the PFSC start.
+    pfsc.erase(pfsc.begin(), pfsc.begin() + pfsc_offset);
 
     PFSCHdr pfsChdr;
     std::memcpy(&pfsChdr, pfsc.data(), sizeof(pfsChdr));
