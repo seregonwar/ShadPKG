@@ -650,10 +650,9 @@ int main(int argc, char *argv[]) {
         }
 
         // Extraction and decryption
-        // Use Scan instead of Extract, as Scan is verified to work correctly
-        // for parsing
-        if (!pkg.Scan(pkg_path, failreason, out_dir)) {
-          LOG_ERROR(Lib_Kernel, "Error during scanning/decryption: {}",
+        // Extract (not Scan) also writes the sce_sys entries, e.g. param.sfo
+        if (!pkg.Extract(pkg_path, out_dir, failreason)) {
+          LOG_ERROR(Lib_Kernel, "Error during extraction/decryption: {}",
                     failreason);
           return 1;
         }
